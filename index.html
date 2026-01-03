@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>네온 라마: 마스터 버전</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <style>
+        :root { --p-color: #ff6347; --bg: #05050a; --glass: rgba(255, 255, 255, 0.1); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none; }
+        body { margin: 0; background: var(--bg); color: #fff; font-family: 'Pretendard', sans-serif; overflow: hidden; height: 100vh; }
+        
+        /* 1. 모든 화면 공통 문구 */
+        .tomato-overlay { position: fixed; top: 15px; width: 100%; text-align: center; color: #ff6347; font-weight: 900; z-index: 9999; font-size: 1.3rem; text-shadow: 0 0 10px #000; pointer-events: none; }
+
+        .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; padding: 20px; background: var(--bg); }
+        .active { display: flex; }
+        .glass-panel { background: rgba(30, 10, 10, 0.95); border: 2px solid #ff6347; border-radius: 28px; padding: 25px; width: 100%; max-width: 340px; text-align: center; }
+        
+        input { width: 100%; padding: 12px; margin: 5px 0; border-radius: 10px; border: 1px solid #ff6347; background: #000; color: #fff; text-align: center; }
+        .btn { width: 100%; padding: 14px; margin: 8px 0; border: none; border-radius: 14px; font-weight: 800; cursor: pointer; transition: 0.1s; }
+        .btn-main { background: #ff6347; color: #fff; }
+        .btn-sub { background: var(--glass); color: #fff; border: 1px solid rgba(255,99,71,0.3); }
+
+        .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 15px 0; }
+        .stage-btn { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #331111; border: 1px solid #ff6347; font-size: 0.8rem; }
+
+        #gameUI { display: none; width: 100%; height: 100%; flex-direction: column; position: relative; }
+        .canvas-container { flex: 1; display: flex; justify-content: center; align-items: center; background: #000; overflow: hidden; position: relative; }
+        canvas { background: #111; }
+        
+        /* 연출용 레이어 */
+        #jumpscare { position: fixed; inset: 0; background: #000; display: none; z-index: 10000; justify-content: center; align-items: center; font-size: 15rem; }
+        .tomato-rain { position: absolute; font-size: 3rem; animation: fall 0.7s linear forwards; z-index: 6000; }
+        @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+        
+        .duck-overlay { position: fixed; inset: 0; background: #000; display: none; z-index: 10001; justify-content: center; align-items: center; font-size: 20rem; }
+
+        .ctrl-container { height: 25vh; display: flex; justify-content: center; align-items: center; background: #1a0505; border-top: 2px solid #ff6347; }
+        .d-pad { display: grid; grid-template-columns: repeat(3, 1fr); width: 180px; height: 180px; gap: 10px; }
+        .pad-btn { background: #331111; border: 2px solid #ff6347; border-radius: 15px; display: flex; align-items: center; justify-content: center; color: #ff6347; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<div class="tomato-overlay">토마토야 너무 어려워😄😄</div>
+
+<div id="scrStart" class="screen active">
+    <div style="font-size: 5rem; filter: drop-shadow(0 0 20px #ff6347);">🍅</div>
+    <h1 style="color:#ff6347; letter-spacing: 2px; margin: 10px 0;">TOMATO HELL V4</h1>
+    <button class="btn btn-main" onclick="showScreen('scrAuth')">START ACCESS</button>
+</div>
+
+<div id="scrAuth" class="screen">
+    <div class="glass-panel">
+        <h2 style="color:#ff6347;">AGENT LOGIN</h2>
+        <input type="text" id="uId" placeholder="ID (아무거나)">
+        <input type="password" id="uPw" placeholder="PASSWORD">
+        <button class="btn btn-main" onclick="handleLogin()">LOGIN</button>
+        <button class="btn btn-sub" onclick="alert('회원가입 기능이 토마토에 의해 절단되었습니다.')">SIGN UP</button>
+    </div>
+</div>
+
+<div id="scrLobby" class="screen">
+    <div class="glass-panel">
+        <h3 id="welcomeMsg" style="color:#ff6347; margin-bottom: 5px;">WELCOME 🐤</h3>
+        <div style="font-size: 0.7rem; color: #888; margin-bottom: 10px;">MISSION PROGRESS: 1/10</div>
+        <div class="stage-grid">
+            <div class="stage-btn" style="background:#ff6347; color:#fff;" onclick="startLevel(1)">1</div>
+            <script>for(let i=2; i<=10; i++) document.write(`<div class="stage-btn" onclick="alert('이전 라운드를 클리어하세요!')">${i}🔒</div>`);</script>
+        </div>
+        <button class="btn btn-main" style="background: linear-gradient(45deg, #ff4500, #ff6347);" onclick="showScreen('scrChoice')">✨ 선택하기 모드 ✨</button>
+        <button class="btn btn-sub" onclick="alert('데이터가 너무 무거워 로딩할 수 없습니다.')">SPECIAL MODES</button>
+        <button class="btn btn-sub" style="margin-top:5px; border-color: #555;" onclick="startLevel('CRYSTAL')">💎 CRYSTAL MODE</button>
+        <button class="btn btn-sub" style="border-color: #555;" onclick="startLevel('HORROR')">👻 HORROR MODE</button>
+        <button class="btn btn-main" style="background:#000; color:red; border:1px solid red;" onclick="startLevel('MASTER')">🍅 TOMATO MODE</button>
+    </div>
+</div>
+
+<div id="scrChoice" class="screen">
+    <div class="glass-panel">
+        <h2 style="color:#ff6347;">운명의 선택</h2>
+        <p style="font-size: 0.8rem; color:#aaa;">이 게임의 운명을 결정하세요.</p>
+        <button class="btn btn-main" onclick="choiceResult('hard')">라마게임 어렵게 만들기</button>
+        <button class="btn btn-sub" onclick="choiceResult('easy')">라마게임 쉽게 만들기</button>
+        <button class="btn btn-sub" style="margin-top:15px; font-size:0.7rem;" onclick="showScreen('scrLobby')">뒤로가기</button>
+    </div>
+</div>
+
+<div id="gameUI">
+    <div style="padding:10px; background:#200; display:flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ff6347;">
+        <span style="font-weight:900;">🐤 AGENT</span>
+        <span id="gameInfo" style="color:#ff6347;">STAGE 1</span>
+        <button onclick="location.reload()" style="background:#400; border:none; color:#fff; padding:5px 10px; border-radius:5px;">EXIT</button>
+    </div>
+    <div class="canvas-container" id="cBox">
+        <canvas id="gameCanvas"></canvas>
+        <div id="jumpscare">🍅</div>
+        <div id="duckOverlay" class="duck-overlay">🐤</div>
+    </div>
+    <div class="ctrl-container">
+        <div class="d-pad">
+            <div></div><div class="pad-btn" onpointerdown="move(0,-1)">▲</div><div></div>
+            <div class="pad-btn" onpointerdown="move(-1,0)">◀</div><div></div><div class="pad-btn" onpointerdown="move(1,0)">▶</div>
+            <div></div><div class="pad-btn" onpointerdown="move(0,1)">▼</div><div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let gameActive = false;
+let player = { x: 1, y: 1 };
+let maze = [];
+let mode = 'NORMAL';
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const TS = 24; 
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('gameUI').style.display = 'none';
+    if(id === 'gameUI') document.getElementById('gameUI').style.display = 'flex';
+    else document.getElementById(id).classList.add('active');
+}
+
+function handleLogin() {
+    const id = document.getElementById('uId').value || "USER";
+    document.getElementById('welcomeMsg').innerText = "WELCOME " + id + " 🐤";
+    showScreen('scrLobby');
+}
+
+function startLevel(m) {
+    mode = m;
+    
+    // 4. 크리스탈 모드 금지 연출
+    if(m === 'CRYSTAL') {
+        alert("🐤 꽉! 꽉! (오리가 길을 막아서 크리스탈 모드를 실행할 수 없습니다!)");
+        return;
+    }
+
+    gameActive = true;
+    player = { x: 1, y: 1 };
+    initMaze();
+    showScreen('gameUI');
+    
+    canvas.width = 15 * TS;
+    canvas.height = 15 * TS;
+    document.getElementById('gameInfo').innerText = m === 'HORROR' ? "HORROR" : (m === 'MASTER' ? "TOMATO" : "STAGE 1");
+
+    // 5. 호러 모드 점프스케어 연출
+    if(m === 'HORROR') {
+        setTimeout(() => {
+            if(gameActive) {
+                document.getElementById('jumpscare').style.display = 'flex';
+                setTimeout(() => die("토마토 기습"), 800);
+            }
+        }, 3000);
+    }
+
+    // 6. 마스터(토마토) 모드 연출
+    if(m === 'MASTER') {
+        setTimeout(() => {
+            if(gameActive) {
+                for(let i=0; i<80; i++) setTimeout(createRain, i*20);
+                setTimeout(() => die("토마토 대홍수"), 1500);
+            }
+        }, 3000);
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+function initMaze() {
+    maze = Array.from({length: 15}, () => Array(15).fill(0));
+    for(let i=0; i<15; i++) maze[0][i] = maze[14][i] = maze[i][0] = maze[i][14] = 1;
+    // 고정 벽
+    for(let i=2; i<13; i+=2) for(let j=2; j<13; j+=2) maze[i][j] = 1;
+    // 2. 토마토 아이템 배치
+    maze[7][7] = 2; maze[3][11] = 2; maze[11][3] = 2;
+}
+
+function move(dx, dy) {
+    if(!gameActive) return;
+    let nx = player.x + dx, ny = player.y + dy;
+    if(maze[ny][nx] !== 1) {
+        player.x = nx; player.y = ny;
+        if(maze[ny][nx] === 2) maze[ny][nx] = 0;
+        
+        // 3. 탈출구 오류 (도착해도 오류)
+        if(nx === 13 && ny === 13) {
+            alert("Critical Error: Stage 2 Data Missing. \n제작자가 너무 어렵게 만들어서 탈출구가 파괴되었습니다.");
+            die("탈출구 소멸");
+        }
+    }
+}
+
+// 7. 사망 시 계정 삭제 및 게임 크래시
+function die(reason) {
+    gameActive = false;
+    alert(`[SYSTEM] 플레이어 사망 (${reason})\n너무 어려우니까 계정을 삭제하겠습니다! 😄😄`);
+    localStorage.clear();
+    location.reload(); 
+}
+
+function createRain() {
+    const t = document.createElement('div');
+    t.className = 'tomato-rain';
+    t.innerText = '🍅';
+    t.style.left = Math.random() * 100 + 'vw';
+    t.style.top = '-50px';
+    document.getElementById('cBox').appendChild(t);
+}
+
+// 8. 선택하기 모드 결과
+function choiceResult(type) {
+    if(type === 'hard') {
+        document.getElementById('duckOverlay').style.display = 'flex';
+        setTimeout(() => {
+            localStorage.clear();
+            alert("🐤: 꽉! (계정이 삭제되었습니다)");
+            location.href = "about:blank";
+        }, 1500);
+    } else {
+        document.body.innerHTML = `
+            <div style="background:#ff6347; height:100vh; display:flex; flex-direction:column; justify-content:center; align-items:center; color:#fff; text-align:center;">
+                <h1 style="font-size:4rem;">🍅 GOOD ENDING</h1>
+                <p style="font-size:2rem;">LEVEL 100 달성!</p>
+                <p>토마토님, 이제 게임이 좀 쉽네요 😄😄</p>
+                <button onclick="location.reload()" style="padding:10px 20px; margin-top:20px;">다시하기</button>
+            </div>`;
+    }
+}
+
+function gameLoop() {
+    if(!gameActive) return;
+    ctx.fillStyle = "#111";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    for(let y=0; y<15; y++) {
+        for(let x=0; x<15; x++) {
+            // 호러모드 시야 제한
+            if(mode === 'HORROR' && Math.hypot(x-player.x, y-player.y) > 2.5) continue;
+            
+            if(maze[y][x] === 1) {
+                ctx.fillStyle = "#411";
+                ctx.fillRect(x*TS, y*TS, TS-2, TS-2);
+            } else if(maze[y][x] === 2) {
+                ctx.font = "16px Arial";
+                ctx.fillText("🍅", x*TS+2, y*TS+18);
+            }
+        }
+    }
+    
+    // 플레이어 🐤
+    ctx.font = "20px Arial";
+    ctx.fillText("🐤", player.x*TS+2, player.y*TS+20);
+    
+    // 가짜 탈출구 🏁
+    ctx.fillText("🏁", 13*TS+2, 13*TS+20);
+    
+    requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
